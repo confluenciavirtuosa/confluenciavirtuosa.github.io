@@ -400,3 +400,159 @@ footer p {
     }
 }
 
+
+/* ========================================
+   VISOR INTERACTIVO DEL MUSEO
+   ======================================== */
+
+.pieza-interactiva {
+    cursor: zoom-in;
+    transition:
+        transform 0.45s ease,
+        filter 0.45s ease;
+}
+
+.pieza-interactiva:hover {
+    transform: translateY(-5px) scale(1.025);
+    filter: drop-shadow(0 12px 18px rgba(0,0,0,0.18));
+}
+
+/* Vitrina digital */
+
+.visor-museo {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: 94vw;
+    max-width: 1500px;
+    height: 92vh;
+    max-height: 92vh;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: radial-gradient(
+        ellipse at center,
+        #494237 0%,
+        #25221c 65%,
+        #171510 100%
+    );
+    color: #eae6d5;
+    overflow: hidden;
+    box-shadow: 0 30px 100px rgba(0,0,0,0.6);
+}
+
+.visor-museo::backdrop {
+    background: rgba(15,13,10,0.85);
+    backdrop-filter: blur(8px);
+}
+
+/* Pieza iluminada */
+
+.pieza-ampliada {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 65px 30px 90px;
+    perspective: 1200px;
+}
+
+.pieza-ampliada img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 90%;
+    max-height: 100%;
+    object-fit: contain;
+    transform-origin: center;
+    transition: transform 0.45s ease;
+    filter: drop-shadow(0 20px 30px rgba(0,0,0,0.4));
+}
+
+/* Botón para cerrar */
+
+.cerrar-visor {
+    position: absolute;
+    top: 18px;
+    right: 24px;
+    z-index: 10;
+    width: 45px;
+    height: 45px;
+    border: 1px solid rgba(234,230,213,0.4);
+    border-radius: 50%;
+    background: rgba(0,0,0,0.25);
+    color: #eae6d5;
+    font-size: 28px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.cerrar-visor:hover {
+    background: rgba(255,255,255,0.2);
+}
+
+/* Controles de acercamiento */
+
+.controles-visor {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+    z-index: 10;
+}
+
+.controles-visor button {
+    padding: 10px 20px;
+    border: 1px solid rgba(234,230,213,0.4);
+    border-radius: 3px;
+    background: rgba(20,18,15,0.8);
+    color: #eae6d5;
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.controles-visor button:hover {
+    background: #345b6c;
+}
+
+/* Adaptación a celulares */
+
+@media (max-width: 600px) {
+
+    .visor-museo {
+        width: 100vw;
+        height: 94dvh;
+        max-height: 94dvh;
+    }
+
+    .pieza-ampliada {
+        padding: 60px 10px 85px;
+    }
+
+    .controles-visor {
+        gap: 6px;
+    }
+
+    .controles-visor button {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pieza-interactiva,
+    .pieza-ampliada img {
+        transition: none;
+    }
+
+    .pieza-interactiva:hover {
+        transform: none;
+    }
+}
+
