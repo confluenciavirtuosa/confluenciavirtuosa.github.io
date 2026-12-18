@@ -1,0 +1,623 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Confluencia virtuosa | Museo 3D</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #e5e0d7;
+            font-family: Georgia, serif;
+            color: #382c21;
+        }
+
+        #museo {
+            position: fixed;
+            inset: 0;
+        }
+
+        canvas {
+            display: block;
+            touch-action: none;
+        }
+
+        header {
+            position: fixed;
+            top: 25px;
+            left: 30px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-size: clamp(24px, 4vw, 36px);
+            margin: 0 0 8px;
+        }
+
+        header p {
+            font-size: 15px;
+            margin: 0;
+        }
+
+        #controles {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+            padding: 10px;
+            background: rgba(250, 247, 239, 0.94);
+            border: 1px solid #c8bda9;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px #0002;
+        }
+
+        button {
+            padding: 12px 16px;
+            border: 1px solid #b8a58b;
+            background: #f5efe3;
+            color: #382c21;
+            border-radius: 5px;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #ded0b9;
+        }
+
+        #instrucciones {
+            position: fixed;
+            bottom: 105px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            text-align: center;
+            font-size: 13px;
+            pointer-events: none;
+        }
+
+        #cargando {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #e5e0d7;
+            z-index: 100;
+            text-align: center;
+            padding: 25px;
+        }
+
+        #barra {
+            width: 220px;
+            height: 4px;
+            background: #c8bda9;
+            margin-top: 25px;
+        }
+
+        #progreso {
+            width: 0%;
+            height: 100%;
+            background: #496779;
+            transition: width 0.3s;
+        }
+
+        #volver {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            z-index: 10;
+            color: #382c21;
+            text-decoration: none;
+            font-size: 14px;
+            background: #f5efe3;
+            padding: 10px 15px;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                top: 15px;
+                left: 15px;
+                right: 15px;
+            }
+
+            header p {
+                font-size: 12px;
+            }
+
+            #volver {
+                top: 95px;
+                right: 15px;
+            }
+
+            button {
+                padding: 10px;
+                white-space: nowrap;
+            }
+        }
+    </style>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+
+<body>
+
+    <header>
+        <h1>Confluencia virtuosa</h1>
+        <p>El Canal San Carlos y la transformación de Santiago</p>
+    </header>
+
+    <a id="volver" href="index.html">
+        Volver a la exposición
+    </a>
+
+    <div id="museo"></div>
+
+    <div id="cargando">
+        <h2>Confluencia virtuosa</h2>
+        <p id="estado">Preparando la exposición tridimensional...</p>
+
+        <div id="barra">
+            <div id="progreso"></div>
+        </div>
+    </div>
+
+    <div id="instrucciones">
+        Arrastra para girar · Rueda para acercarte ·
+        Doble clic para explorar
+    </div>
+
+    <div id="controles">
+        <button id="alejar">−</button>
+        <button id="reiniciar">Vista general</button>
+        <button id="acercar">+</button>
+    </div>
+
+    <script type="module">
+
+        import * as THREE from "three";
+
+        import { OrbitControls }
+        from "three/addons/controls/OrbitControls.js";
+
+        import { GLTFLoader }
+        from "three/addons/loaders/GLTFLoader.js";
+
+        const contenedor = document.getElementById("museo");
+
+        // ESCENA
+
+        const escena = new THREE.Scene();
+
+        escena.background = new THREE.Color(0xe5e0d7);
+
+        // CÁMARA
+
+        const camara = new THREE.PerspectiveCamera(
+            42,
+            window.innerWidth / window.innerHeight,
+            0.01,
+            1000
+        );
+
+        camara.position.set(4, 2.5, 6);
+
+        // RENDERIZADO
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true
+        });
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+
+        renderer.setPixelRatio(
+            Math.min(window.devicePixelRatio, 2)
+        );
+
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+        renderer.toneMappingExposure = 1.15;
+
+        contenedor.appendChild(renderer.domElement);
+
+        // CONTROLES DE CÁMARA
+
+        const controles = new OrbitControls(
+            camara,
+            renderer.domElement
+        );
+
+        controles.enableDamping = true;
+        controles.dampingFactor = 0.07;
+
+        controles.enableZoom = true;
+        controles.enablePan = true;
+        controles.enableRotate = true;
+
+        controles.rotateSpeed = 0.6;
+        controles.zoomSpeed = 0.8;
+        controles.panSpeed = 0.8;
+
+        controles.maxPolarAngle = Math.PI * 0.49;
+
+        // ILUMINACIÓN
+
+        const luzAmbiental = new THREE.HemisphereLight(
+            0xffffff,
+            0x9b8a72,
+            2
+        );
+
+        escena.add(luzAmbiental);
+
+        const luzPrincipal = new THREE.DirectionalLight(
+            0xfff1dc,
+            2.5
+        );
+
+        luzPrincipal.position.set(3, 6, 5);
+
+        escena.add(luzPrincipal);
+
+        const luzSecundaria = new THREE.DirectionalLight(
+            0xffffff,
+            1
+        );
+
+        luzSecundaria.position.set(-4, 3, -3);
+
+        escena.add(luzSecundaria);
+
+        // CARGA DEL MODELO ORIGINAL
+
+        const loader = new GLTFLoader();
+
+        let modelo = null;
+
+        let dimension = 1;
+
+        let posicionInicial = new THREE.Vector3();
+
+        let objetivoInicial = new THREE.Vector3();
+
+        loader.load(
+
+            "./modelos/montaje.glb",
+
+            function(gltf) {
+
+                modelo = gltf.scene;
+
+                escena.add(modelo);
+
+                // Mejorar la calidad de las texturas
+
+                modelo.traverse(function(objeto) {
+
+                    if (!objeto.isMesh) return;
+
+                    const materiales = Array.isArray(objeto.material)
+                        ? objeto.material
+                        : [objeto.material];
+
+                    materiales.forEach(function(material) {
+
+                        if (material && material.map) {
+
+                            material.map.anisotropy =
+                                renderer.capabilities.getMaxAnisotropy();
+
+                            material.map.needsUpdate = true;
+
+                        }
+
+                    });
+
+                });
+
+                // Calcular dimensiones reales
+
+                const caja = new THREE.Box3().setFromObject(modelo);
+
+                const centro = caja.getCenter(
+                    new THREE.Vector3()
+                );
+
+                const tamano = caja.getSize(
+                    new THREE.Vector3()
+                );
+
+                dimension = Math.max(
+                    tamano.x,
+                    tamano.y,
+                    tamano.z
+                );
+
+                // Ajustar posición de la cámara
+
+                const fov = THREE.MathUtils.degToRad(camara.fov);
+
+                const fovHorizontal = 2 * Math.atan(
+                    Math.tan(fov / 2) * camara.aspect
+                );
+
+                const distancia =
+                    dimension / (2 * Math.tan(
+                        Math.min(fov, fovHorizontal) / 2
+                    )) * 1.5;
+
+                controles.target.copy(centro);
+
+                camara.position.set(
+                    centro.x + distancia * 0.25,
+                    centro.y + distancia * 0.18,
+                    centro.z + distancia
+                );
+
+                camara.near = dimension / 1000;
+                camara.far = dimension * 100;
+
+                camara.updateProjectionMatrix();
+
+                controles.minDistance = dimension * 0.025;
+                controles.maxDistance = distancia * 5;
+
+                controles.update();
+
+                posicionInicial.copy(camara.position);
+
+                objetivoInicial.copy(controles.target);
+
+                document.getElementById("cargando").style.display = "none";
+
+            },
+
+            function(progreso) {
+
+                if (progreso.total > 0) {
+
+                    const porcentaje =
+                        progreso.loaded / progreso.total * 100;
+
+                    document.getElementById("progreso")
+                        .style.width = porcentaje + "%";
+
+                    document.getElementById("estado")
+                        .textContent =
+                        "Cargando exposición: " +
+                        Math.round(porcentaje) + "%";
+
+                }
+
+            },
+
+            function(error) {
+
+                console.error(error);
+
+                document.getElementById("estado")
+                    .textContent =
+                    "No se pudo cargar el modelo. Revisa la ruta del archivo.";
+
+            }
+
+        );
+
+        // MOVIMIENTOS SUAVES DE CÁMARA
+
+        let movimiento = null;
+
+        function moverCamara(posicion, objetivo) {
+
+            movimiento = {
+
+                inicio: performance.now(),
+
+                duracion: 1000,
+
+                desdePosicion: camara.position.clone(),
+
+                desdeObjetivo: controles.target.clone(),
+
+                hastaPosicion: posicion.clone(),
+
+                hastaObjetivo: objetivo.clone()
+
+            };
+
+        }
+
+        controles.addEventListener("start", function() {
+            movimiento = null;
+        });
+
+        // REGRESAR A LA VISTA GENERAL
+
+        document.getElementById("reiniciar")
+            .addEventListener("click", function() {
+
+                if (!modelo) return;
+
+                moverCamara(
+                    posicionInicial,
+                    objetivoInicial
+                );
+
+            });
+
+        // ACERCAR Y ALEJAR
+
+        function cambiarDistancia(factor) {
+
+            if (!modelo) return;
+
+            const direccion = camara.position.clone()
+                .sub(controles.target);
+
+            const distancia = THREE.MathUtils.clamp(
+                direccion.length() * factor,
+                controles.minDistance,
+                controles.maxDistance
+            );
+
+            direccion.setLength(distancia);
+
+            const nuevaPosicion = controles.target.clone()
+                .add(direccion);
+
+            moverCamara(
+                nuevaPosicion,
+                controles.target
+            );
+
+        }
+
+        document.getElementById("acercar")
+            .addEventListener("click", function() {
+                cambiarDistancia(0.75);
+            });
+
+        document.getElementById("alejar")
+            .addEventListener("click", function() {
+                cambiarDistancia(1.3);
+            });
+
+        // EXPLORACIÓN MEDIANTE DOBLE CLIC
+
+        const raycaster = new THREE.Raycaster();
+
+        const mouse = new THREE.Vector2();
+
+        renderer.domElement.addEventListener(
+            "dblclick",
+            function(evento) {
+
+                if (!modelo) return;
+
+                const rect =
+                    renderer.domElement.getBoundingClientRect();
+
+                mouse.x =
+                    ((evento.clientX - rect.left) / rect.width) * 2 - 1;
+
+                mouse.y =
+                    -((evento.clientY - rect.top) / rect.height) * 2 + 1;
+
+                raycaster.setFromCamera(mouse, camara);
+
+                const impactos = raycaster.intersectObject(
+                    modelo,
+                    true
+                );
+
+                if (impactos.length === 0) return;
+
+                const punto = impactos[0].point;
+
+                const direccion = camara.position.clone()
+                    .sub(punto)
+                    .normalize();
+
+                const distancia = THREE.MathUtils.clamp(
+                    camara.position.distanceTo(punto) * 0.45,
+                    dimension * 0.08,
+                    dimension * 0.5
+                );
+
+                const nuevaPosicion = punto.clone()
+                    .add(direccion.multiplyScalar(distancia));
+
+                moverCamara(nuevaPosicion, punto);
+
+            }
+        );
+
+        // ADAPTACIÓN AL TAMAÑO DE PANTALLA
+
+        window.addEventListener("resize", function() {
+
+            camara.aspect =
+                window.innerWidth / window.innerHeight;
+
+            camara.updateProjectionMatrix();
+
+            renderer.setSize(
+                window.innerWidth,
+                window.innerHeight
+            );
+
+        });
+
+        // BUCLE DE ANIMACIÓN
+
+        function animar() {
+
+            requestAnimationFrame(animar);
+
+            if (movimiento) {
+
+                const tiempo = Math.min(
+                    (performance.now() - movimiento.inicio)
+                    / movimiento.duracion,
+                    1
+                );
+
+                const suavizado =
+                    tiempo * tiempo * (3 - 2 * tiempo);
+
+                camara.position.lerpVectors(
+                    movimiento.desdePosicion,
+                    movimiento.hastaPosicion,
+                    suavizado
+                );
+
+                controles.target.lerpVectors(
+                    movimiento.desdeObjetivo,
+                    movimiento.hastaObjetivo,
+                    suavizado
+                );
+
+                if (tiempo >= 1) {
+                    movimiento = null;
+                }
+
+            }
+
+            controles.update();
+
+            renderer.render(escena, camara);
+
+        }
+
+        animar();
+
+    </script>
+
+</body>
+</html>
