@@ -1,0 +1,852 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Trucha del Maipo | Confluencia virtuosa</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #211b16;
+    color: #f3e7cf;
+    font-family: Georgia, serif;
+}
+
+canvas {
+    display: block;
+    touch-action: none;
+}
+
+header {
+    position: absolute;
+    top: 35px;
+    left: 40px;
+    right: 40px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+h1 {
+    font-size: clamp(25px, 4vw, 42px);
+    font-weight: normal;
+    margin: 0 0 8px;
+}
+
+header p {
+    color: #c4b49c;
+    margin: 0;
+}
+
+.volver {
+    position: absolute;
+    top: 35px;
+    right: 35px;
+    z-index: 20;
+    color: #e9d8bb;
+    text-decoration: none;
+    border-bottom: 1px solid #a58b65;
+    padding: 8px;
+}
+
+#indicacion {
+    position: absolute;
+    bottom: 45px;
+    width: 100%;
+    text-align: center;
+    pointer-events: none;
+    font-size: 16px;
+    color: #e1cfad;
+}
+
+#ficha {
+    position: absolute;
+    right: 5%;
+    top: 30%;
+    width: min(280px, 38vw);
+    opacity: 0;
+    transform: translateX(25px);
+    transition: opacity .7s, transform .7s;
+    pointer-events: none;
+}
+
+#ficha.visible {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+#ficha h2 {
+    font-size: 27px;
+    font-weight: normal;
+}
+
+#ficha p {
+    line-height: 1.65;
+    color: #d4c3a8;
+}
+
+#regresar {
+    position: absolute;
+    bottom: 95px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #30251b;
+    color: #e9d8bb;
+    border: 1px solid #8e7654;
+    padding: 12px 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    display: none;
+}
+
+#regresar:hover {
+    background: #54412c;
+}
+
+@media (max-width: 650px) {
+    header {
+        top: 65px;
+        left: 20px;
+    }
+
+    .volver {
+        top: 15px;
+        right: 15px;
+    }
+
+    #ficha {
+        top: auto;
+        bottom: 150px;
+        right: 5%;
+        width: 90%;
+        background: #211b16dd;
+        padding: 12px;
+    }
+
+    #ficha h2 {
+        font-size: 19px;
+        margin: 0;
+    }
+
+    #ficha p {
+        font-size: 13px;
+        margin-bottom: 0;
+    }
+}
+</style>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+}
+</script>
+
+</head>
+<body>
+
+<header>
+    <h1>La Trucha del Maipo</h1>
+    <p>Confluencia virtuosa · Monetario histórico</p>
+</header>
+
+<a class="volver" href="index.html">
+    Volver a la exposición
+</a>
+
+<div id="indicacion">
+    Explora el monetario y presiona su tirador.
+</div>
+
+<div id="ficha">
+    <h2>La Trucha del Maipo</h2>
+    <p>1821 · Cobre · ¼ de real</p>
+    <p>
+        Domingo de Eyzaguirre impulsó la emisión
+        de esta moneda para pagar a los trabajadores
+        del Canal San Carlos.
+    </p>
+    <p>
+        Examina ambas caras y descubre los detalles
+        de este testimonio numismático.
+    </p>
+</div>
+
+<button id="regresar">Devolver la moneda</button>
+
+<script type="module">
+
+import * as THREE from "three";
+import { OrbitControls } from
+    "three/addons/controls/OrbitControls.js";
+
+// ESCENA
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x211b16);
+scene.fog = new THREE.Fog(0x211b16, 12, 30);
+
+const camera = new THREE.PerspectiveCamera(
+    40,
+    innerWidth / innerHeight,
+    0.1,
+    100
+);
+
+camera.position.set(4.8, 3.8, 7.5);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
+
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.35;
+
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(
+    camera,
+    renderer.domElement
+);
+
+controls.target.set(0, 1.25, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.minDistance = 2;
+controls.maxDistance = 14;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+// ILUMINACIÓN
+
+scene.add(new THREE.HemisphereLight(
+    0xffe7c4,
+    0x38271b,
+    1.8
+));
+
+const principal = new THREE.SpotLight(
+    0xffdfae, 110, 30, Math.PI / 5, 0.65
+);
+
+principal.position.set(-3, 7, 5);
+principal.target.position.set(0, 1, 0);
+principal.castShadow = true;
+principal.shadow.mapSize.set(2048, 2048);
+principal.shadow.bias = -0.0003;
+
+scene.add(principal, principal.target);
+
+const lateral = new THREE.DirectionalLight(
+    0xc3d6e8, 1.5
+);
+
+lateral.position.set(5, 3, -3);
+scene.add(lateral);
+
+const frontal = new THREE.PointLight(
+    0xffe5c3, 18, 12
+);
+
+frontal.position.set(0, 3, 5);
+scene.add(frontal);
+
+// TEXTURA PROCEDURAL DE MADERA
+
+function texturaMadera() {
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 1024;
+    canvas.height = 1024;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#a67b49";
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    for (let i = 0; i < 2800; i++) {
+        const y = Math.random() * 1024;
+
+        ctx.strokeStyle = Math.random() > 0.5
+            ? "rgba(65,35,14,0.10)"
+            : "rgba(245,212,155,0.12)";
+
+        ctx.lineWidth = Math.random() * 3 + 0.3;
+
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+
+        for (let x = 0; x <= 1024; x += 20) {
+            ctx.lineTo(
+                x,
+                y + Math.sin(x / 90 + i) * 3
+            );
+        }
+
+        ctx.stroke();
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy =
+        renderer.capabilities.getMaxAnisotropy();
+
+    return texture;
+}
+
+const madera = new THREE.MeshStandardMaterial({
+    map: texturaMadera(),
+    roughness: 0.53,
+    metalness: 0.02
+});
+
+const maderaOscura = new THREE.MeshStandardMaterial({
+    color: 0x52321e,
+    roughness: 0.65
+});
+
+const terciopelo = new THREE.MeshStandardMaterial({
+    color: 0x680b19,
+    roughness: 1
+});
+
+const bronce = new THREE.MeshStandardMaterial({
+    color: 0x9b7840,
+    metalness: 0.72,
+    roughness: 0.32
+});
+
+// CONSTRUCCIÓN DEL MONETARIO
+
+function caja(w, h, d, material, x, y, z, padre) {
+    const objeto = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        material
+    );
+
+    objeto.position.set(x, y, z);
+    objeto.castShadow = true;
+    objeto.receiveShadow = true;
+
+    padre.add(objeto);
+
+    return objeto;
+}
+
+const mueble = new THREE.Group();
+scene.add(mueble);
+
+// Estructura exterior
+
+caja(3.6, 0.16, 2.2, madera,
+    0, 0.3, 0, mueble);
+
+caja(3.6, 0.16, 2.2, madera,
+    0, 1.85, 0, mueble);
+
+caja(0.17, 1.4, 2.2, madera,
+    -1.715, 1.075, 0, mueble);
+
+caja(0.17, 1.4, 2.2, madera,
+    1.715, 1.075, 0, mueble);
+
+caja(3.3, 1.4, 0.15, maderaOscura,
+    0, 1.075, -1.02, mueble);
+
+caja(3.3, 0.15, 2.0, madera,
+    0, 1.4, 0, mueble);
+
+caja(3.3, 0.46, 0.16, madera,
+    0, 1.62, 1.02, mueble);
+
+// CAJÓN MÓVIL
+
+const cajon = new THREE.Group();
+
+cajon.position.set(0, 0.48, 0);
+mueble.add(cajon);
+
+caja(3.2, 0.12, 1.95, madera,
+    0, 0, 0, cajon);
+
+caja(3.18, 0.045, 1.85, terciopelo,
+    0, 0.085, 0, cajon);
+
+caja(0.12, 0.38, 1.95, madera,
+    -1.54, 0.2, 0, cajon);
+
+caja(0.12, 0.38, 1.95, madera,
+    1.54, 0.2, 0, cajon);
+
+caja(3.2, 0.38, 0.12, madera,
+    0, 0.2, -0.92, cajon);
+
+const frente = caja(
+    3.45, 0.64, 0.2, madera,
+    0, 0.25, 1.02, cajon
+);
+
+// Tirador metálico
+
+const baseTirador = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.15, 0.15, 0.045, 48),
+    bronce
+);
+
+baseTirador.rotation.x = Math.PI / 2;
+baseTirador.position.set(0, 0.25, 1.15);
+cajon.add(baseTirador);
+
+const tirador = new THREE.Mesh(
+    new THREE.SphereGeometry(0.105, 32, 32),
+    bronce
+);
+
+tirador.scale.z = 0.75;
+tirador.position.set(0, 0.25, 1.25);
+tirador.castShadow = true;
+
+cajon.add(tirador);
+
+// MONEDA TRIDIMENSIONAL
+
+const loader = new THREE.TextureLoader();
+
+function cargarCara(ruta) {
+    const textura = loader.load(
+        ruta,
+        undefined,
+        undefined,
+        () => {
+            document.getElementById("indicacion")
+                .textContent =
+                "No se pudo cargar una cara de la moneda.";
+        }
+    );
+
+    textura.colorSpace = THREE.SRGBColorSpace;
+    textura.anisotropy =
+        renderer.capabilities.getMaxAnisotropy();
+
+    return textura;
+}
+
+const anverso = cargarCara(
+    "imagenes/trucha-anverso-a.webp"
+);
+
+const reverso = cargarCara(
+    "imagenes/trucha-reverso-a.webp"
+);
+
+const canto = new THREE.MeshStandardMaterial({
+    color: 0x785438,
+    metalness: 0.65,
+    roughness: 0.48
+});
+
+const caraA = new THREE.MeshStandardMaterial({
+    map: anverso,
+    roughness: 0.65,
+    metalness: 0.12
+});
+
+const caraB = new THREE.MeshStandardMaterial({
+    map: reverso,
+    roughness: 0.65,
+    metalness: 0.12
+});
+
+const moneda = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+        0.65, 0.65, 0.075, 128
+    ),
+    [canto, caraA, caraB]
+);
+
+moneda.position.set(0, 0.16, 0.05);
+moneda.castShadow = true;
+moneda.receiveShadow = true;
+
+cajon.add(moneda);
+
+// SUELO
+
+const suelo = new THREE.Mesh(
+    new THREE.PlaneGeometry(200, 200),
+    new THREE.MeshStandardMaterial({
+        color: 0x33291f,
+        roughness: 0.88
+    })
+);
+
+suelo.rotation.x = -Math.PI / 2;
+suelo.receiveShadow = true;
+
+scene.add(suelo);
+
+// MOTOR DE ANIMACIONES
+
+const animaciones = [];
+
+function animar(objeto, destino, duracion = 1000) {
+    const origen = {};
+
+    Object.keys(destino).forEach(k => {
+        origen[k] = objeto[k];
+    });
+
+    animaciones.push({
+        objeto,
+        origen,
+        destino,
+        inicio: performance.now(),
+        duracion
+    });
+}
+
+function moverCamara(posicion, objetivo, tiempo = 1400) {
+    animar(camera.position, posicion, tiempo);
+    animar(controls.target, objetivo, tiempo);
+}
+
+// ESTADOS DE INTERACCIÓN
+
+let abierto = false;
+let examinando = false;
+let ocupado = false;
+let arrastrando = false;
+
+const indicacion = document.getElementById("indicacion");
+const ficha = document.getElementById("ficha");
+const regresar = document.getElementById("regresar");
+
+function bloquear(tiempo) {
+    ocupado = true;
+    controls.enabled = false;
+
+    setTimeout(() => {
+        ocupado = false;
+        controls.enabled = !examinando;
+    }, tiempo);
+}
+
+// ABRIR PRESIONANDO EL CAJÓN
+
+function abrirCajon() {
+    if (ocupado || examinando) return;
+
+    abierto = !abierto;
+
+    bloquear(1500);
+
+    animar(cajon.position, {
+        z: abierto ? 1.65 : 0
+    }, 1100);
+
+    if (abierto) {
+        moverCamara(
+            { x: 2.7, y: 4.4, z: 6.3 },
+            { x: 0, y: 0.9, z: 1.1 }
+        );
+
+        indicacion.textContent =
+            "Presiona la moneda para examinarla.";
+    } else {
+        moverCamara(
+            { x: 4.8, y: 3.8, z: 7.5 },
+            { x: 0, y: 1.25, z: 0 }
+        );
+
+        indicacion.textContent =
+            "Explora el monetario y presiona su tirador.";
+    }
+}
+
+// LEVANTAR LA MONEDA
+
+function examinarMoneda() {
+    if (!abierto || ocupado || examinando) return;
+
+    examinando = true;
+    bloquear(1500);
+
+    scene.attach(moneda);
+
+    animar(moneda.position, {
+        x: 0,
+        y: 2.35,
+        z: 2.8
+    }, 1200);
+
+    animar(moneda.rotation, {
+        x: Math.PI / 2,
+        y: 0,
+        z: 0
+    }, 1200);
+
+    moverCamara(
+        { x: 0.55, y: 2.6, z: 6.5 },
+        { x: 0.55, y: 2.35, z: 2.8 }
+    );
+
+    ficha.classList.add("visible");
+    regresar.style.display = "block";
+
+    indicacion.textContent =
+        "Arrastra la moneda para girarla y usa la rueda para acercarte.";
+}
+
+// DEVOLVER LA MONEDA
+
+function devolverMoneda() {
+    if (!examinando || ocupado) return;
+
+    examinando = false;
+    bloquear(1500);
+
+    ficha.classList.remove("visible");
+    regresar.style.display = "none";
+
+    cajon.attach(moneda);
+
+    animar(moneda.position, {
+        x: 0,
+        y: 0.16,
+        z: 0.05
+    }, 1100);
+
+    animar(moneda.rotation, {
+        x: 0,
+        y: 0,
+        z: 0
+    }, 1100);
+
+    moverCamara(
+        { x: 2.7, y: 4.4, z: 6.3 },
+        { x: 0, y: 0.9, z: 1.1 }
+    );
+
+    indicacion.textContent =
+        "Presiona la moneda o cierra el cajón.";
+}
+
+regresar.addEventListener("click", devolverMoneda);
+
+// DETECCIÓN DE OBJETOS CON EL MOUSE
+
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+function detectar(evento) {
+    const rect = renderer.domElement.getBoundingClientRect();
+
+    mouse.x =
+        ((evento.clientX - rect.left) / rect.width) * 2 - 1;
+
+    mouse.y =
+        -((evento.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(mouse, camera);
+
+    return raycaster.intersectObjects(
+        [mueble, moneda],
+        true
+    )[0]?.object;
+}
+
+function esInteractivo(objeto) {
+    return objeto === frente ||
+           objeto === tirador ||
+           objeto === baseTirador ||
+           (objeto === moneda && abierto);
+}
+
+let inicioX = 0;
+let inicioY = 0;
+let anteriorX = 0;
+let anteriorY = 0;
+
+const canvas = renderer.domElement;
+
+canvas.addEventListener("pointerdown", evento => {
+    inicioX = anteriorX = evento.clientX;
+    inicioY = anteriorY = evento.clientY;
+
+    if (
+        examinando &&
+        !ocupado &&
+        detectar(evento) === moneda
+    ) {
+        arrastrando = true;
+        canvas.setPointerCapture(evento.pointerId);
+    }
+});
+
+canvas.addEventListener("pointermove", evento => {
+    if (arrastrando && examinando && !ocupado) {
+        const dx = evento.clientX - anteriorX;
+        const dy = evento.clientY - anteriorY;
+
+        moneda.rotateOnWorldAxis(
+            new THREE.Vector3(0, 1, 0),
+            dx * 0.012
+        );
+
+        moneda.rotateOnWorldAxis(
+            new THREE.Vector3(1, 0, 0),
+            dy * 0.012
+        );
+
+        anteriorX = evento.clientX;
+        anteriorY = evento.clientY;
+
+        canvas.style.cursor = "grabbing";
+        return;
+    }
+
+    const objeto = detectar(evento);
+
+    canvas.style.cursor =
+        esInteractivo(objeto) ? "pointer" : "grab";
+
+    bronce.emissive.setHex(
+        objeto === tirador ||
+        objeto === baseTirador
+            ? 0x594018
+            : 0x000000
+    );
+});
+
+canvas.addEventListener("pointerup", evento => {
+    arrastrando = false;
+
+    if (ocupado) return;
+
+    const distancia = Math.hypot(
+        evento.clientX - inicioX,
+        evento.clientY - inicioY
+    );
+
+    if (distancia > 6) return;
+
+    const objeto = detectar(evento);
+
+    if (objeto === moneda && abierto) {
+        examinarMoneda();
+    } else if (
+        objeto === frente ||
+        objeto === tirador ||
+        objeto === baseTirador
+    ) {
+        abrirCajon();
+    }
+});
+
+canvas.addEventListener("pointercancel", () => {
+    arrastrando = false;
+});
+
+// ZOOM DURANTE LA MANIPULACIÓN
+
+canvas.addEventListener("wheel", evento => {
+    if (!examinando || ocupado) return;
+
+    evento.preventDefault();
+
+    const escala = THREE.MathUtils.clamp(
+        moneda.scale.x - evento.deltaY * 0.001,
+        0.75,
+        1.65
+    );
+
+    moneda.scale.setScalar(escala);
+
+}, { passive: false });
+
+regresar.addEventListener("click", () => {
+    animar(moneda.scale, {
+        x: 1, y: 1, z: 1
+    }, 700);
+});
+
+// ACCESIBILIDAD POR TECLADO
+
+window.addEventListener("keydown", evento => {
+    if (evento.key === "Escape" && examinando) {
+        devolverMoneda();
+        animar(moneda.scale, {x:1,y:1,z:1}, 700);
+    }
+
+    if (evento.key === "Enter" && !ocupado) {
+        if (!abierto) abrirCajon();
+        else if (!examinando) examinarMoneda();
+    }
+
+    if (examinando && !ocupado) {
+        if (evento.key === "ArrowLeft") moneda.rotation.z -= 0.1;
+        if (evento.key === "ArrowRight") moneda.rotation.z += 0.1;
+        if (evento.key === "ArrowUp") moneda.rotation.x -= 0.1;
+        if (evento.key === "ArrowDown") moneda.rotation.x += 0.1;
+    }
+});
+
+// ADAPTACIÓN A LA PANTALLA
+
+window.addEventListener("resize", () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(innerWidth, innerHeight);
+});
+
+// RENDERIZACIÓN
+
+function renderizar(tiempo) {
+    requestAnimationFrame(renderizar);
+
+    for (let i = animaciones.length - 1; i >= 0; i--) {
+        const a = animaciones[i];
+
+        const t = Math.min(
+            (tiempo - a.inicio) / a.duracion,
+            1
+        );
+
+        const suavizado = t < 0.5
+            ? 4 * t * t * t
+            : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        Object.keys(a.destino).forEach(k => {
+            a.objeto[k] = THREE.MathUtils.lerp(
+                a.origen[k],
+                a.destino[k],
+                suavizado
+            );
+        });
+
+        if (t >= 1) animaciones.splice(i, 1);
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+}
+
+requestAnimationFrame(renderizar);
+
+</script>
+</body>
+</html>
